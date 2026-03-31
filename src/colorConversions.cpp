@@ -24,7 +24,7 @@ YCbCr rgbToYCbCr(rgb_t color) {
     return output;
 }
 
-rgb_t YCbCrToRgb(YCbCr color) {
+rgb_t YCbCrToRgb(const YCbCr& color) {
     int red   = color.y                               + 1.402    * (color.Cr - 128);
     int green = color.y - 0.344136 * (color.Cb - 128) - 0.714136 * (color.Cr - 128);
     int blue  = color.y + 1.772    * (color.Cb - 128);

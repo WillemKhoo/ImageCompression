@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <iomanip>
+#include <bitset>
 
 #include "../lib/bitmap_image.hpp"
 #include "DCT.hpp"
@@ -9,7 +10,7 @@
 #include "bitIO.hpp"
 #include "colorConversions.hpp"
 #include "compressionManager.hpp"
-#include "huffmanCode.hpp"
+#include "huffman.hpp"
 #include "runLength.hpp"
 
 int main(int argc, char* argv[]) {
@@ -42,42 +43,6 @@ int main(int argc, char* argv[]) {
         std::cout << "Quality out of range" << std::endl;
         return 1;
     }
-
-    //std::vector<int> vec = {0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 5, 5, 5};
-
-    //HuffmanTree tree(vec);
-
-    //tree.getSymbolMapping();
-
-    //ImageBlock<int> thing(0, 0, 8);
-
-    //int count = 0;
-
-    //for (int y = 0; y < 8; y++) {
-    //    for (int x = 0; x < 8; x++) {
-    //        thing.setPixel(x, y, count);
-
-    //        count++;
-    //    }
-    //}
-
-    //ImageBlock<int> reconstructed = ImageBlock<int>::createBlockFromZigZag(thing.getZigZagVector(), 0, 0, 8);
-
-    //for (int i : thing.getZigZagVector()) {
-    //    std::cout << i << " ";
-    //}
-    //std::cout << std::endl;
-
-    //for (int y = 0; y < 8; y++) {
-    //    for (int x = 0; x < 8; x++) {
-    //        std::cout << std::setw(5);
-    //        std::cout << reconstructed.getPixel(x, y) << " ";
-    //    }
-
-    //    std::cout << "\n";
-    //}
-
-    //std::cout << std::endl;
 
     // Creating in converted image
     bitmap_image compressed = compressImage(image, defaultSettings);

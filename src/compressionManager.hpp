@@ -7,17 +7,16 @@
 #include "arrayImage.hpp"
 #include "block.hpp"
 #include "compressedImage.hpp"
-#include "huffmanCode.hpp"
 
 struct CompressionSettings {
-        unsigned int chrominanceSubsamplingFactor;
-        unsigned int quantizationQuality;
+        unsigned int chrominanceSubsamplingFactor = 2;
+        unsigned int quantizationQuality = 50;
 };
 
-bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings);
+bitmap_image compressImage(const bitmap_image& inputImage, const CompressionSettings& settings);
 
 // Takes the size from luminance channel
-Image<YCbCr> combineYCbCr(Image<byte>& luminance, Image<byte>& chromaRed, Image<byte>& chromaBlue);
+Image<YCbCr> combineYCbCr(unsigned int width, unsigned int height, const Image<byte>& luminance, const Image<byte>& chromaBlue, const Image<byte>& chromaRed);
 
 template <typename T>
 Image<T> constructImage(std::vector<ImageBlock<T>> blocks, int blockSize, int width, int height) {
@@ -44,7 +43,7 @@ Image<T> constructImage(std::vector<ImageBlock<T>> blocks, int blockSize, int wi
 
 // DOES NOT INCLUDE 0 VALUED PIXELS
 template <typename T>
-HuffmanTree<T> getTreeFromQuanBlocks(std::vector<ImageBlock<T>> quanBlocks) {
+std::vector<T> getVectorFromQuanBlocks(std::vector<ImageBlock<T>>& quanBlocks) {
     std::vector<T> pixels;
     for (ImageBlock<T> block : quanBlocks) {
         for (int y = 0; y < block.getBlockSize(); y++) {
@@ -58,9 +57,7 @@ HuffmanTree<T> getTreeFromQuanBlocks(std::vector<ImageBlock<T>> quanBlocks) {
         }
     }
 
-    HuffmanTree<T> tree(pixels);
-
-    return tree;
+    return pixels;
 }
 
 template <typename T>
@@ -97,7 +94,7 @@ std::vector<ImageBlock<T>> constructBlocksFromVectors(const std::vector<std::vec
     for (size_t i = 0; i < vectorBlocks.size(); i++) {
         unsigned int blockX = (i % numBlockX) * blockSize;
         unsigned int blockY = (i / numBlockX) * blockSize;
-        
+
         std::vector<T> vectorBlock = vectorBlocks[i];
 
         ImageBlock<T> block = ImageBlock<T>::createBlockFromZigZag(vectorBlock, blockX, blockY, blockSize);

@@ -1,11 +1,14 @@
 #include "bitIO.hpp"
 
-#include <cmath>
+constexpr unsigned int MAX_READ_WRITE_BITS = 64;
 
-BitReader::BitReader(std::string filepath) {
+/*
+Bit Reader
+*/
+
+BitReader::BitReader(const std::string& filepath) {
     this->bitsRead = 0;
     this->totalBits = 0;
-    this->paddingBits = 0;
     this->byteArray = nullptr;
 
     std::ifstream fileStream;
@@ -36,7 +39,7 @@ BitReader::BitReader(std::string filepath) {
     this->totalBits = bytesRead.size() * 8;
 }
 
-BitReader::BitReader(std::vector<byte> bytes, int totalBits) {
+BitReader::BitReader(const std::vector<byte>& bytes, int totalBits) {
     this->byteArray = new byte[bytes.size()];
 
     for (int i = 0; i < bytes.size(); i++) {
@@ -44,17 +47,10 @@ BitReader::BitReader(std::vector<byte> bytes, int totalBits) {
     }
 
     this->totalBits = totalBits;
-
-    if (totalBits % 8 == 0) {
-        this->paddingBits = 0;
-    } else {
-        this->paddingBits = 8 - totalBits % 8;
-    }
-
     this->bitsRead = 0;
 }
 
-BitReader::BitReader(byte* byteArray, int totalBits) {
+BitReader::BitReader(const byte* byteArray, int totalBits) {
     int size = totalBits / 8;
     if (totalBits % 8 > 0) {
         size++;
@@ -67,22 +63,11 @@ BitReader::BitReader(byte* byteArray, int totalBits) {
     }
 
     this->totalBits = totalBits;
-
-    if (totalBits % 8 == 0) {
-        this->paddingBits = 0;
-    } else {
-        this->paddingBits = 8 - totalBits % 8;
-    }
-
     this->bitsRead = 0;
 }
 
 BitReader::~BitReader() {
     delete[] byteArray;
-}
-
-bool BitReader::isNext() {
-    return bitsRead < totalBits;
 }
 
 bool BitReader::nextBit() {
@@ -93,13 +78,11 @@ bool BitReader::nextBit() {
     }
 
     unsigned int bitToRead = bitsRead;
-
     unsigned int byteIndex = bitToRead / 8;
     unsigned int bitOffset = 7 - bitToRead % 8;
 
     byte toRead = byteArray[byteIndex];
     byte bitMask = (byte)0b1;
-
     byte bitToReturn = toRead >> bitOffset;
 
     this->bitsRead++;
@@ -107,15 +90,17 @@ bool BitReader::nextBit() {
     return (bool)(bitToReturn & bitMask);
 }
 
-unsigned int BitReader::remainingBits() {
+unsigned int BitReader::remainingBits() const {
     return totalBits - bitsRead;
 }
 
-#define MAX_BITS_READ 32
-// Max 32 bits to be read
-unsigned int BitReader::nextBits(unsigned int numBits) {
-    if (numBits > MAX_BITS_READ) {
-        std::cout << "ERROR: (BitWriter : nextBits) Reading more than " << MAX_BITS_READ << " bits" << std::endl;
+bool BitReader::isNext() const {
+    return bitsRead < totalBits;
+}
+
+unsigned long long BitReader::nextBits(unsigned int numBits) {
+    if (numBits > MAX_READ_WRITE_BITS) {
+        std::cout << "ERROR: (BitWriter : nextBits) Reading more than " << MAX_READ_WRITE_BITS << " bits" << std::endl;
         return 0;
     }
 
@@ -127,10 +112,11 @@ unsigned int BitReader::nextBits(unsigned int numBits) {
         numToRead = remainingBits();
     }
 
-    unsigned int toReturn = 0;
+    unsigned long long toReturn = 0;
 
-    for (int i = numToRead - 1; i >= 0; i--) {
-        toReturn += ((unsigned int)nextBit() * (unsigned int)std::powf(2, i));
+    for (int i = 0; i < numToRead; i++) {
+        toReturn = toReturn << 1;
+        toReturn += this->nextBit();
     }
 
     return toReturn;
@@ -140,27 +126,34 @@ void BitReader::reset() {
     this->bitsRead = 0;
 }
 
+/*
+Bit Writer
+*/
+
 BitWriter::BitWriter() {
     this->currentByte = (byte)0;
     this->bitsWritten = 0;
 }
 
-BitWriter::~BitWriter() {
-}
-
-void BitWriter::writeToFile(std::string filepath) {
+bool BitWriter::writeToFile(const std::string& filepath) const {
     std::vector<byte> bytes = this->getBytes();
 
     std::ofstream outputStream(filepath);
+
+    if (!outputStream) {
+        return false;
+    }
 
     for (byte byteToWrite : bytes) {
         outputStream << (char)byteToWrite;
     }
 
     outputStream.close();
+
+    return true;
 }
 
-std::vector<byte> BitWriter::getBytes() {
+std::vector<byte> BitWriter::getBytes() const {
     std::vector<byte> toReturn = this->byteVector;
 
     if (this->bitsWritten % 8 != 0) {
@@ -185,11 +178,24 @@ void BitWriter::writeBit(bool bit) {
     }
 }
 
+void BitWriter::writeBits(unsigned long long bits, std::size_t numBits) {
+    if (numBits > MAX_READ_WRITE_BITS) {
+        std::cout << "ERROR: (BitReader : writeBits) Reading more than " << MAX_READ_WRITE_BITS << " bits" << std::endl;
+        return;
+    }
+
+    unsigned long long bitsToWrite = bits << (64 - numBits);
+
+    for (std::size_t i = 0; i < numBits; i++) {
+        this->writeBit((bitsToWrite >> (63 - i)) % 2);
+    }
+}
+
 void BitWriter::writeByte(byte byte) {
     for (int i = 7; i >= 0; i--) {
         int toWrite = (int)(byte) >> i;
         toWrite = toWrite & 0b1;
-        
+
         this->writeBit(toWrite);
     }
 }

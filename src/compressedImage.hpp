@@ -3,7 +3,6 @@
 #include <string>
 
 #include "arrayImage.hpp"
-#include "huffmanCode.hpp"
 
 class CompressedImage {
     public:

@@ -8,6 +8,7 @@ template <typename T>
 class ImageBlock {
     public:
         ImageBlock() = default;
+
         ImageBlock(unsigned int startX, unsigned int startY, unsigned int blockSize) {
             this->totalPixels = blockSize * blockSize;
             this->blockSize = blockSize;
@@ -32,12 +33,6 @@ class ImageBlock {
             for (int i = 0; i < this->totalPixels; i++) {
                 this->pixels[i] = toCopy.pixels[i];
             }
-        }
-
-        ImageBlock& operator=(const ImageBlock& toCopy) {
-            copy(this, toCopy);
-
-            return *this;
         }
 
         ImageBlock(Image<T>& image, unsigned int startX, unsigned int startY, unsigned int blockSize) {
@@ -66,6 +61,12 @@ class ImageBlock {
             }
 
             pixels = nullptr;
+        }
+
+        ImageBlock& operator=(const ImageBlock& toCopy) {
+            copy(this, toCopy);
+
+            return *this;
         }
 
         Image<T> convertToImage() {

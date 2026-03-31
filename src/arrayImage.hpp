@@ -35,7 +35,7 @@ class Image {
             }
         }
 
-        Image(bitmap_image inputImage, T (*toInputType)(rgb_t)) {
+        Image(const bitmap_image& inputImage, T (*toInputType)(rgb_t)) {
             this->width = inputImage.width();
             this->height = inputImage.height();
 
@@ -157,7 +157,7 @@ class Image {
         Return:
         bitmap_image with all pixels converted
         */
-        bitmap_image convertToBitmap(rgb_t (*toRgbFuncPtr)(T)) {
+        bitmap_image convertToBitmap(rgb_t (*toRgbFuncPtr)(const T&)) const {
             bitmap_image newImage(width, height);
 
             for (int y = 0; y < height; y++) {
@@ -171,11 +171,11 @@ class Image {
             return newImage;
         }
 
-        T getPixel(unsigned int x, unsigned int y) {
+        T getPixel(unsigned int x, unsigned int y) const {
             return pixels[getIndex(x, y)];
         }
 
-        T getPixel(unsigned int index) {
+        T getPixel(unsigned int index) const {
             if (index >= pixelCount) {
                 std::cout << "get: index out of bounds at index " << index << std::endl;
 
@@ -185,11 +185,11 @@ class Image {
             return pixels[index];
         }
 
-        void setPixel(unsigned int x, unsigned int y, T toSet) {
+        void setPixel(unsigned int x, unsigned int y, T toSet) const {
             pixels[getIndex(x, y)] = toSet;
         }
 
-        void setPixel(unsigned int index, T toSet) {
+        void setPixel(unsigned int index, T toSet) const {
             if (index >= pixelCount) {
                 std::cout << "set: index out of bounds at index " << index << std::endl;
 
@@ -199,28 +199,34 @@ class Image {
             pixels[index] = toSet;
         }
 
-        unsigned int getPixelCount() {
+        unsigned int getPixelCount() const {
             return pixelCount;
         }
 
-        unsigned int getWidth() {
+        unsigned int getWidth() const {
             return width;
         }
 
-        unsigned int getHeight() {
+        unsigned int getHeight() const {
             return height;
         }
 
-        size_t getMemorySize() {
+        size_t getMemorySize() const {
             return sizeof(this) + sizeof(T) * pixelCount;
         }
 
-        T* getPixels() {
+        T* getPixels() const {
             return pixels;
         }
 
-        std::vector<byte> getPixelsBytesVector() {
+        std::vector<byte> getPixelsBytesVector() const {
             std::vector<byte> toReturn;
+            
+            if (!std::is_convertible<T, byte>::value) {
+                std::cout << "Unconvertible to bytes" << std::endl;
+
+                return toReturn;
+            }
 
             for (int i = 0; i < pixelCount; i++) {
                 toReturn.push_back((byte)pixels[i]);
@@ -253,7 +259,7 @@ class Image {
             }
         }
 
-        int getIndex(unsigned int x, unsigned int y) {
+        int getIndex(unsigned int x, unsigned int y) const {
             if (x >= width || y >= height) {
                 std::cout << "getIndex: index out of bounds at " << x << "," << y << std::endl;
 

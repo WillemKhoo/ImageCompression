@@ -19,7 +19,7 @@ target_sources(image
     src/compressedImage.hpp
     src/DCT.cpp
     src/DCT.hpp
-    src/huffmanCode.hpp
+    src/huffman.hpp
     src/quantization.cpp
     src/quantization.hpp
     src/runLength.cpp

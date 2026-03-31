@@ -1,20 +1,18 @@
 #include "compressionManager.hpp"
 
+#include <bitset>
 #include <iomanip>
 
 #include "DCT.hpp"
 #include "block.hpp"
 #include "colorConversions.hpp"
-#include "huffmanCode.hpp"
+#include "huffman.hpp"
 #include "quantization.hpp"
 #include "runLength.hpp"
 
-bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings) {
-    unsigned int width, height;
-    unsigned char thing = 255;
-
-    width = inputImage.width();
-    height = inputImage.height();
+bitmap_image compressImage(const bitmap_image& inputImage, const CompressionSettings& settings) {
+    unsigned int width = inputImage.width();
+    unsigned int height = inputImage.height();
 
     // Seperating out the different YCbCr values
     Image<byte> chromaRed(inputImage,
@@ -52,6 +50,21 @@ bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings
         std::vector<ImageBlock<float>> dct = encodeDCTVector(luminanceBlocks);
         std::vector<ImageBlock<short>> quan = encodeQuantizationVector(dct, quality, &dc, &isByte);
 
+        std::vector<short> allQuan = getVectorFromQuanBlocks(quan);
+        auto table = getBitLengths(getFreqTable(allQuan), 16);
+        auto bitRepresentations = getBitRepresentations(table);
+
+        for (unsigned int i = 0; i < bitRepresentations.size(); i++) {
+            auto sizePair = table[i];
+            auto pair = bitRepresentations[i];
+
+            std::cout << std::setw(5);
+            std::cout << pair.data << ",";
+            std::cout << std::setw(5);
+            std::cout << sizePair.bitSize << ",";
+            std::cout << std::bitset<16>(pair.bitRepresentation) << "\n";
+        }
+
         std::vector<std::vector<short>> blockVectors = splitBlocksIntoVectors(quan);
         std::vector<ImageBlock<short>> blocks = constructBlocksFromVectors(blockVectors, 240, 135, 8);
 
@@ -61,7 +74,7 @@ bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings
         if (!isByte) {
             oneByte = false;
         }
-        
+
         luminanceBlocksChanged = transformed;
     }
 
@@ -71,17 +84,13 @@ bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings
 
         std::vector<ImageBlock<float>> dct = encodeDCTVector(chromaBlueBlocks);
         std::vector<ImageBlock<short>> quan = encodeQuantizationVector(dct, quality, &dc, &isByte);
-
-        HuffmanTree<short> tree = getTreeFromQuanBlocks(quan);
-        tree.getSymbolMapping();
-
         std::vector<ImageBlock<float>> decodeDct = decodeQuantizationVector(quan, quality, dc);
         std::vector<ImageBlock<byte>> transformed = decodeDCTVector(decodeDct);
 
         if (!isByte) {
             oneByte = false;
         }
-        
+
         chromaBlueBlocksChanged = transformed;
     }
 
@@ -97,7 +106,7 @@ bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings
         if (!isByte) {
             oneByte = false;
         }
-        
+
         chromaRedBlocksChanged = transformed;
     }
 
@@ -110,24 +119,24 @@ bitmap_image compressImage(bitmap_image inputImage, CompressionSettings settings
     Image<byte> chBUp = chBCompress.upscale(factor, NEAREST);
     Image<byte> chRUp = chRCompress.upscale(factor, NEAREST);
 
-    Image<YCbCr> combined = combineYCbCr(lumCompress, chBUp, chRUp);
+    Image<YCbCr> combined = combineYCbCr(width, height, lumCompress, chBUp, chRUp);
 
     return combined.convertToBitmap(&YCbCrToRgb);
 }
 
-Image<YCbCr> combineYCbCr(Image<byte>& luminance, Image<byte>& chromaBlue, Image<byte>& chromaRed) {
-    int width = luminance.getWidth();
-    int height = luminance.getHeight();
+Image<YCbCr> combineYCbCr(unsigned int width, unsigned int height, const Image<byte>& luminance, const Image<byte>& chromaBlue, const Image<byte>& chromaRed) {
     Image<YCbCr> newImage(width, height);
 
-    for (int i = 0; i < luminance.getPixelCount(); i++) {
-        YCbCr combined;
+    for (std::size_t y = 0; y < height; y++) {
+        for (std::size_t x = 0; x < width; x++) {
+            YCbCr combined;
 
-        combined.y = (float)luminance.getPixel(i);
-        combined.Cr = (float)chromaRed.getPixel(i);
-        combined.Cb = (float)chromaBlue.getPixel(i);
+            combined.y = (float)luminance.getPixel(x, y);
+            combined.Cr = (float)chromaRed.getPixel(x, y);
+            combined.Cb = (float)chromaBlue.getPixel(x, y);
 
-        newImage.setPixel(i, combined);
+            newImage.setPixel(x, y, combined);
+        }
     }
 
     return newImage;
