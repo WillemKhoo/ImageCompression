@@ -47,28 +47,24 @@ bitmap_image compressImage(const bitmap_image& inputImage, const CompressionSett
         int dc = 0;
         bool isByte = true;
 
+        std::size_t numBlocksX = ceilf((float)luminance.getWidth() / blockSize);
+        std::size_t numBlocksY = ceilf((float)luminance.getHeight() / blockSize);
+
         std::vector<ImageBlock<float>> dct = encodeDCTVector(luminanceBlocks);
         std::vector<ImageBlock<short>> quan = encodeQuantizationVector(dct, quality, &dc, &isByte);
 
-        std::vector<short> allQuan = getVectorFromQuanBlocks(quan);
-        auto table = getBitLengths(getFreqTable(allQuan), 16);
-        auto bitRepresentations = getBitRepresentations(table);
+        std::unordered_map<short, BitRepresentationPair> huffTable = getJPEGHuffmanTables(getVectorFromQuanBlocks(quan));
 
-        for (unsigned int i = 0; i < bitRepresentations.size(); i++) {
-            auto sizePair = table[i];
-            auto pair = bitRepresentations[i];
+        auto encode = jpegRunLengthEncodeVector(quan, huffTable);
+        auto decode = jpegRunLengthDecodeVector(encode, huffTable, numBlocksX, numBlocksY, blockSize);
 
-            std::cout << std::setw(5);
-            std::cout << pair.data << ",";
-            std::cout << std::setw(5);
-            std::cout << sizePair.bitSize << ",";
-            std::cout << std::bitset<16>(pair.bitRepresentation) << "\n";
-        }
+        //for (auto& node : encode) {
+        //    std::cout << node.bitSize << ", ";
+        //    std::cout << node.precedingZeros << ", ";
+        //    std::cout << std::bitset<16>(node.bits) << "\n";
+        //}
 
-        std::vector<std::vector<short>> blockVectors = splitBlocksIntoVectors(quan);
-        std::vector<ImageBlock<short>> blocks = constructBlocksFromVectors(blockVectors, 240, 135, 8);
-
-        std::vector<ImageBlock<float>> decodeDct = decodeQuantizationVector(blocks, quality, dc);
+        std::vector<ImageBlock<float>> decodeDct = decodeQuantizationVector(decode, quality, dc);
         std::vector<ImageBlock<byte>> transformed = decodeDCTVector(decodeDct);
 
         if (!isByte) {

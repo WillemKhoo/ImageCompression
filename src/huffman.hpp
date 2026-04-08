@@ -7,7 +7,7 @@
 using std::byte;
 
 constexpr unsigned short MAX_HUFF_SYMBOLS = 256;
-constexpr unsigned short MAX_BITS = 16;
+constexpr unsigned short MAX_HUFF_BITS = 16;
 
 template <typename T>
 struct BitLengthPair {
@@ -15,9 +15,8 @@ struct BitLengthPair {
         unsigned int bitSize = 0;
 };
 
-template <typename T>
 struct BitRepresentationPair {
-        T data = T(0);
+        unsigned int bitSize = 0;
         unsigned int bitRepresentation = 0;
 };
 
@@ -48,8 +47,6 @@ std::vector<BitLengthPair<T>> getBitLengths(std::unordered_map<T, unsigned int>&
             bool isData = false;
     };
 
-    std::vector<limitedNode> huffNodes;
-
     struct {
             bool operator()(const limitedNode& node1, const limitedNode& node2) const {
                 if (node1.freq == node2.freq) {
@@ -60,6 +57,9 @@ std::vector<BitLengthPair<T>> getBitLengths(std::unordered_map<T, unsigned int>&
             }
     } LessThan;
 
+
+    std::vector<limitedNode> huffNodes;
+
     for (std::pair<T, unsigned int> pair : freqMap) {
         limitedNode node = {pair.first, pair.second, 0, true};
 
@@ -69,44 +69,8 @@ std::vector<BitLengthPair<T>> getBitLengths(std::unordered_map<T, unsigned int>&
     std::sort(huffNodes.begin(), huffNodes.end(), LessThan);
 
     std::vector<std::vector<limitedNode>> intermediateNodes;
-    intermediateNodes.push_back(huffNodes);
     std::vector<limitedNode> toAdd;
-
-    auto print = [](std::vector<limitedNode> huffNodes) {
-        std::cout << "Data: ";
-
-        for (int i = 0; i < huffNodes.size(); i++) {
-            std::cout << std::setw(3);
-            std::cout << huffNodes[i].data << " ";
-        }
-
-        std::cout << "\n";
-        std::cout << "Freq: ";
-
-        for (int i = 0; i < huffNodes.size(); i++) {
-            std::cout << std::setw(3);
-            std::cout << huffNodes[i].freq << " ";
-        }
-
-        std::cout << "\n";
-        std::cout << "Size: ";
-
-        for (int i = 0; i < huffNodes.size(); i++) {
-            std::cout << std::setw(3);
-            std::cout << huffNodes[i].size << " ";
-        }
-
-        std::cout << "\n";
-        std::cout << "IsIt: ";
-
-        for (int i = 0; i < huffNodes.size(); i++) {
-            std::cout << std::setw(3);
-            std::cout << huffNodes[i].isData << " ";
-        }
-
-        std::cout << "\n";
-        std::cout << std::endl;
-    };
+    intermediateNodes.push_back(huffNodes);
 
     for (int j = 0; j < maxBits - 1; j++) {
         const size_t size = huffNodes.size();
@@ -170,8 +134,8 @@ std::vector<BitLengthPair<T>> getBitLengths(std::unordered_map<T, unsigned int>&
 }
 
 template <typename T>
-std::vector<BitRepresentationPair<T>> getBitRepresentations(std::vector<BitLengthPair<T>> bitLengthPairs) {
-    std::vector<BitRepresentationPair<T>> bitRepresentPairs;
+std::unordered_map<T, BitRepresentationPair> getBitRepresentations(std::vector<BitLengthPair<T>> bitLengthPairs) {
+    std::unordered_map<T, BitRepresentationPair> bitRepresentPairs;
 
     unsigned int code = 0;
 
@@ -185,12 +149,19 @@ std::vector<BitRepresentationPair<T>> getBitRepresentations(std::vector<BitLengt
             nextPair = bitLengthPairs[i + 1];
         }
 
-        BitRepresentationPair<T> pair = {currentPair.data, code};
+        BitRepresentationPair bitPair = {currentPair.bitSize, code};
+        bitRepresentPairs[currentPair.data] = bitPair;
 
         code = (code + 1) << (nextPair.bitSize - currentPair.bitSize);
-
-        bitRepresentPairs.push_back(pair);
     }
 
     return bitRepresentPairs;
+}
+
+template <typename T>
+std::unordered_map<T, BitRepresentationPair> getJPEGHuffmanTables(const std::vector<T>& inputVector) {
+    auto table = getFreqTable(inputVector);
+    auto bitLengths = getBitLengths(table, MAX_HUFF_BITS);
+
+    return getBitRepresentations(bitLengths);
 }

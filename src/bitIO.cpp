@@ -180,7 +180,7 @@ void BitWriter::writeBit(bool bit) {
 
 void BitWriter::writeBits(unsigned long long bits, std::size_t numBits) {
     if (numBits > MAX_READ_WRITE_BITS) {
-        std::cout << "ERROR: (BitReader : writeBits) Reading more than " << MAX_READ_WRITE_BITS << " bits" << std::endl;
+        std::cout << "ERROR: (BitReader : writeBits) Writing more than " << MAX_READ_WRITE_BITS << " bits" << std::endl;
         return;
     }
 

@@ -104,3 +104,41 @@ std::vector<ImageBlock<T>> constructBlocksFromVectors(const std::vector<std::vec
 
     return blocks;
 }
+
+template <typename T>
+std::vector<T> splitIntoDataStream(std::vector<ImageBlock<T>>& blocks) {
+    std::vector<T> stream;
+
+    for (ImageBlock<T> block : blocks) {
+        for (T data : block.getZigZagVector()) {
+            stream.push_back(data);
+        }
+    }
+
+    return stream;
+}
+
+template <typename T>
+std::vector<ImageBlock<T>> constructFromRawData(std::vector<T>& dataStream, unsigned int numBlockX, unsigned int numBlockY, std::size_t blockSize) {
+    std::vector<ImageBlock<T>> blocks;
+
+    if (dataStream.size() % blockSize != 0) {
+        std::cout << "Size of vector does not fit into blocks" << std::endl;
+        return blocks;
+    }
+
+    for (std::size_t i = 0; (i * blockSize * blockSize) < dataStream.size(); i++) {
+        int startX = (i % numBlockX) * blockSize;
+        int startY = (i / numBlockX) * blockSize;
+
+        std::vector<T> zigZagBlock;
+
+        for (std::size_t j = 0; j < blockSize * blockSize; j++) {
+            zigZagBlock.push_back(dataStream[i * blockSize * blockSize + j]);
+        }
+
+        blocks.push_back(ImageBlock<T>::createBlockFromZigZag(zigZagBlock, startX, startY, blockSize));
+    }
+
+    return blocks;
+}
